@@ -1,9 +1,9 @@
 # MapRates - Interactive Currency Converter
 
-Real-time exchange rates with interactive world map visualization.
+Daily exchange rates with interactive world map visualization.
 
 ## Features
-- Live exchange rates for 150+ currencies
+- Daily exchange rates for 150+ currencies
 - Interactive world map
 - Click countries to set base currency
 - Mobile-friendly design
@@ -11,7 +11,7 @@ Real-time exchange rates with interactive world map visualization.
 ## Technology
 - Pure JavaScript (no frameworks)
 - D3.js for map visualization
-- ExchangeRate-API for currency data
+- ExchangeRate-API for current rates, Frankfurter for rate history
 
 ## Live Demo
-Coming soon!
+https://maprates.veylorcraft.com

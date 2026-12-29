@@ -430,14 +430,6 @@ class NotificationManager {
                         <br><em>Helps identify potential reversal points.</em>
                     </p>
                 </div>
-                
-                <div style="background: white; padding: 12px; border-radius: 6px; border-left: 3px solid #fbbc04;">
-                    <strong style="color: #fbbc04;">📉 Trend Projections</strong>
-                    <p style="margin: 4px 0; color: #4a5568; font-size: 0.8rem;">
-                        Mathematical extrapolation based on historical patterns. NOT predictions of future prices.
-                        <br><em>For educational understanding only.</em>
-                    </p>
-                </div>
             </div>
             
             <div style="

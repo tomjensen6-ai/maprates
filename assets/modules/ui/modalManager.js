@@ -240,15 +240,11 @@ debugMethods() {
                         </li>
                         <li style="margin: 8px 0; display: flex; align-items: center;">
                             <span style="color: #34a853; margin-right: 8px;">✓</span>
-                            Real-time & historical exchange rate charts
+                            Historical exchange rate charts
                         </li>
                         <li style="margin: 8px 0; display: flex; align-items: center;">
                             <span style="color: #34a853; margin-right: 8px;">✓</span>
                             Professional indicators (SMA, RSI, Bollinger Bands)
-                        </li>
-                        <li style="margin: 8px 0; display: flex; align-items: center;">
-                            <span style="color: #34a853; margin-right: 8px;">✓</span>
-                            Mathematical trend analysis & projections
                         </li>
                         <li style="margin: 8px 0; display: flex; align-items: center;">
                             <span style="color: #34a853; margin-right: 8px;">✓</span>

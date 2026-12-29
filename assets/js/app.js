@@ -4519,22 +4519,6 @@ currentChart.update('none');
                     <em style="font-size: 0.75rem; color: #64748b;">Helps identify potential reversal points.</em>
                 </div>
                 
-                <!-- Trend Projections Card -->
-                <div style="
-                    background: white; 
-                    padding: 16px; 
-                    border-radius: 8px; 
-                    border-left: 4px solid #fbbc04; 
-                    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-                    margin-bottom: 12px;
-                    width: 100%;
-                    box-sizing: border-box;
-                ">
-                    <strong style="color: #fbbc04; display: block; margin-bottom: 8px;">📉 Trend Projections</strong>
-                    <p style="margin: 0 0 8px 0; color: #4a5568; font-size: 0.8rem; line-height: 1.4;">Mathematical extrapolation based on historical patterns. NOT predictions of future prices.</p>
-                    <em style="font-size: 0.75rem; color: #64748b;">For educational understanding only.</em>
-                </div>
-                
                 <!-- Warning Notice -->
                 <div style="
                     background: #fff5f5; 
