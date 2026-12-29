@@ -1,5 +1,5 @@
 /** 1.2.11
- * MapRates Pro - Professional Currency Exchange Platform
+ * MapRates - Professional Currency Exchange Platform
  * Version: 2.0.0
  * Author: [Your Name/Company]
  * License: [Your License]
@@ -351,23 +351,10 @@
             overlayManager.initialize(stateManager);
         }
 
-        // Real change between the two latest published rates for the home currency
-        const currencyChanges = new Map(); // home currency code -> Map of changes
-
-        async function loadCurrencyChanges(base) {
-            try {
-                currencyChanges.set(base, await historicalDataManager.getLatestChanges(base));
-                updateDestinationsList();
-            } catch (error) {
-                console.warn('Rate changes not available:', error.message);
-            }
-        }
-
-        // Returns null when there is no real change to show
+        // Real change from the previous published rate, or null when there is none
         function getCurrencyTrend(currencyCode) {
-            const homeCurrency = homeCountry ? getCurrencyForCountry(homeCountry.name) : null;
-            const change = currencyChanges.get(homeCurrency?.code)?.get(currencyCode);
-            if (!change) return null;
+            const change = exchangeRateManager.latest?.get(currencyCode);
+            if (!change || change.percent === null) return null;
 
             const percentage = Math.abs(change.percent).toFixed(2);
             const direction = percentage === '0.00' ? 'flat' : change.percent > 0 ? 'up' : 'down';
@@ -1999,7 +1986,6 @@
                 console.log(`Fetching exchange rates from ${homeCurrency.code} for ${actualDestinations.length} destinations`);
                 
                 // Use the ExchangeRateManager
-                loadCurrencyChanges(homeCurrency.code); // extra detail, so rates don't wait for it
                 await exchangeRateManager.fetchExchangeRates(homeCurrency);
                 
                 // Calculate conversions for ALL destinations
@@ -2538,6 +2524,7 @@
                 const convertedAmount = rate ? (amount * rate) : null;
                 
                 const card = document.createElement('div');
+                card.className = 'rate-card';
                 card.style.cssText = `
                     background: white;
                     border-radius: 16px;

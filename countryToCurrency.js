@@ -23,7 +23,7 @@ window.countryToCurrency = {
   "Botswana": "BWP",
   "Brazil": "BRL",
   "Brunei": "BND",
-  "Bulgaria": "BGN",
+  "Bulgaria": "EUR",
   "Burkina Faso": "XOF",
   "Burundi": "BIF",
   "Cambodia": "KHR",
@@ -148,7 +148,7 @@ window.countryToCurrency = {
   "Senegal": "XOF",
   "Serbia": "RSD",
   "Seychelles": "SCR",
-  "Sierra Leone": "SLL",
+  "Sierra Leone": "SLE",
   "Singapore": "SGD",
   "Slovakia": "EUR",
   "Slovenia": "EUR",
@@ -189,5 +189,5 @@ window.countryToCurrency = {
   "Vietnam": "VND",
   "Yemen": "YER",
   "Zambia": "ZMW",
-  "Zimbabwe": "ZWL"
+  "Zimbabwe": "ZWG"
 };

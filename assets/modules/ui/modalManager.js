@@ -328,7 +328,7 @@ debugMethods() {
             },
             'Europe': {
                 icon: '🇪🇺',
-                codes: ['EUR', 'GBP', 'CHF', 'NOK', 'SEK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'BGN', 'HRK', 'ISK', 'RUB', 'TRY', 'UAH', 'GEL', 'AMD', 'AZN', 'BAM', 'MKD', 'RSD', 'ALL', 'MDL', 'BYN']
+                codes: ['EUR', 'GBP', 'CHF', 'NOK', 'SEK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'ISK', 'RUB', 'TRY', 'UAH', 'GEL', 'AMD', 'AZN', 'BAM', 'MKD', 'RSD', 'ALL', 'MDL', 'BYN']
             },
             'Asia-Pacific': {
                 icon: '🏯',
@@ -340,7 +340,7 @@ debugMethods() {
             },
             'Africa': {
                 icon: '🌍',
-                codes: ['ZAR', 'NGN', 'EGP', 'KES', 'MAD', 'ETB', 'GHS', 'TZS', 'UGX', 'DZD', 'SDG', 'SSP', 'TND', 'LYD', 'SLL', 'ZMW', 'ZWL', 'RWF', 'SOS', 'DJF', 'ERN', 'GMD', 'GNF', 'LRD', 'MRU', 'BWP', 'NAD', 'SZL', 'LSL', 'MUR', 'SCR', 'AOA', 'MZN', 'MGA', 'XOF', 'XAF', 'CVE', 'KMF', 'CDF', 'BIF', 'MWK']
+                codes: ['ZAR', 'NGN', 'EGP', 'KES', 'MAD', 'ETB', 'GHS', 'TZS', 'UGX', 'DZD', 'SDG', 'SSP', 'TND', 'LYD', 'SLE', 'ZMW', 'ZWG', 'RWF', 'SOS', 'DJF', 'ERN', 'GMD', 'GNF', 'LRD', 'MRU', 'BWP', 'NAD', 'SZL', 'LSL', 'MUR', 'SCR', 'AOA', 'MZN', 'MGA', 'XOF', 'XAF', 'CVE', 'KMF', 'CDF', 'BIF', 'MWK']
             }
         };
         

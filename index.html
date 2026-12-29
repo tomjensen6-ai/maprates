@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <title>MapRates Pro - Global Currency Exchange Platform</title>
-    <link rel="icon" type="image/png" href="./maprates-icon.png">
+    <title>MapRates - Exchange rates on a world map</title>
+    <meta name="description" content="Click two countries on the map to convert between their currencies. Daily exchange rates and one year of history, free and without sign-up.">
+    <link rel="icon" type="image/png" href="./maprates-logo.png">
     
     <!-- External CSS -->
     <link rel="stylesheet" href="./assets/css/styles.css">
@@ -413,9 +414,8 @@
         <div class="header">
             <h1>
                 <div style="display: flex; align-items: center; gap: 16px;">
-                    <img src="./maprates-icon.png" alt="MapRates" style="width: 128px; height: 128px; object-fit: contain;">
+                    <img src="./maprates-logo.png" alt="MapRates" style="width: 128px; height: 128px; object-fit: contain;">
                     <span style="font-weight: 600; letter-spacing: -0.5px;">MapRates</span>
-                    <span style="background: linear-gradient(45deg, #1a73e8, #34a853); color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Pro</span>
                 </div>
             </h1>
             <p>Click any country on the map or use dropdowns to get daily exchange rates</p>
@@ -454,7 +454,7 @@
 
             <!-- Map Container -->
             <div class="map-container-primary">
-                <h2>Click countries to select • Professional currency analysis</h2>
+                <h2>Click two countries to compare their currencies</h2>
                 <div id="mapStatus" class="map-status" style="display: none;">
                     🌍 Interactive Map • Click countries for instant analysis
                 </div>
@@ -703,15 +703,15 @@
         </div>
     </div>
     <!-- Attribution -->
-<div style="position: fixed; bottom: 10px; right: 10px; font-size: 11px; color: #666; background: rgba(255,255,255,0.8); padding: 5px 10px; border-radius: 5px;">
-    <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" style="color: #1a73e8;">Rates By Exchange Rate API</a>
-    · History: <a href="https://frankfurter.dev" target="_blank" rel="noopener" style="color: #1a73e8;">Frankfurter</a>
+<div class="rate-sources" style="position: fixed; bottom: 10px; right: 10px; font-size: 11px; color: #666; background: rgba(255,255,255,0.8); padding: 5px 10px; border-radius: 5px;">
+    Rates: <a href="https://frankfurter.dev" target="_blank" rel="noopener" style="color: #1a73e8;">Frankfurter</a>
+    · Backup: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" style="color: #1a73e8;">Rates By Exchange Rate API</a>
 </div>
     <!-- Version Number -->
 <div style="position: fixed; bottom: 5px; left: 5px; font-size: 8px; opacity: 0.3;">
-    v1.4.01
+    v1.5.00
 </div>
-<!-- Add this ONE line only -->
-<script src="assets/js/sportsBootstrap.js" type="module"></script>
+<!-- Sports Mode is switched off: without a live source it showed invented teams.
+     To bring it back, load assets/js/sportsBootstrap.js here. -->
 </body>
 </html>

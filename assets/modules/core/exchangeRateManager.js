@@ -1,11 +1,14 @@
 // Exchange Rate Manager Module
 // Handles all exchange rate fetching, calculations, and conversions
 
+import { historicalDataManager } from '../data/historicalDataManager.js';
+
 export class ExchangeRateManager {
     constructor() {
         this.currentExchangeRates = null;
         this.currentExchangeRate = null;
         this.rateDate = null;
+        this.latest = null; // code -> { rate, date, percent }, same source as the charts
         this.baseCode = null; // currency the current rates are measured from
         this.apiEndpoint = 'https://api.exchangerate-api.com/v4/latest/';
     }
@@ -21,37 +24,28 @@ export class ExchangeRateManager {
             this.baseCode = homeCurrency.code;
             this.currentExchangeRates = null;
             this.rateDate = null;
+            this.latest = null;
             window.currentExchangeRates = null;
         }
 
         try {
             console.log(`Fetching exchange rates for ${homeCurrency.code}...`);
             
-            const response = await fetch(`${this.apiEndpoint}${homeCurrency.code}`);
-            
-            if (!response.ok) {
-                throw new Error(`API request failed: ${response.status} ${response.statusText}`);
-            }
-
-            const data = await response.json();
-
-            if (data.error || !data.rates) {
-                console.error('❌ API problem:', data);
-                throw new Error(`API Error: ${data.error || 'No rates in response'}`);
-            }
+            const { rates, date, latest } = await this.loadRates(homeCurrency.code);
 
             // The home currency was changed while this request was running
-            if (this.baseCode !== homeCurrency.code) return data.rates;
+            if (this.baseCode !== homeCurrency.code) return rates;
 
-            this.currentExchangeRates = data.rates;
-            this.rateDate = data.date ?? null; // the day the source published them
+            this.currentExchangeRates = rates;
+            this.rateDate = date; // the day the source published them
+            this.latest = latest;
             
             // Also update window global for compatibility
-            window.currentExchangeRates = data.rates;
+            window.currentExchangeRates = rates;
             
-            console.log('✅ Exchange rates loaded:', Object.keys(data.rates).length, 'currencies');
+            console.log('✅ Exchange rates loaded:', Object.keys(rates).length, 'currencies');
             
-            return data.rates;
+            return rates;
             
         } catch (error) {
             console.error('Exchange rate fetch error:', error);
@@ -59,11 +53,34 @@ export class ExchangeRateManager {
         }
     }
 
+    // Central bank rates first. ExchangeRate-API is the backup: it lacks some
+    // currencies and was far off for Zimbabwe and Sudan in December 2026.
+    async loadRates(base) {
+        try {
+            const latest = await historicalDataManager.getLatestRates(base);
+            const rates = { [base]: 1 };
+            let date = '';
+            for (const [code, entry] of latest) {
+                rates[code] = entry.rate;
+                if (entry.date > date) date = entry.date;
+            }
+            return { rates, date, latest };
+        } catch (error) {
+            console.warn('Main rate source failed, using the backup:', error.message);
+        }
+
+        const response = await fetch(`${this.apiEndpoint}${base}`);
+        if (!response.ok) {
+            throw new Error('The rate services are not answering right now. Please try again later.');
+        }
+        const data = await response.json();
+        if (data.error || !data.rates) throw new Error('No rates available');
+        return { rates: data.rates, date: data.date ?? null, latest: null };
+    }
+
     // One-off lookup that leaves the app's current rates alone
     async fetchRate(from, to) {
-        const response = await fetch(`${this.apiEndpoint}${from}`);
-        if (!response.ok) throw new Error(`API request failed: ${response.status}`);
-        return (await response.json()).rates?.[to] ?? null;
+        return (await this.loadRates(from)).rates[to] ?? null;
     }
 
     calculateConversions(destinationCountries, homeCurrency, getCurrencyForCountry) {

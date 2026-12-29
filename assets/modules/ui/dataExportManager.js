@@ -98,7 +98,7 @@ class DataExportManager {
             metadata: {
                 exportDate: new Date().toISOString(),
                 version: '1.0',
-                source: 'MapRates Pro'
+                source: 'MapRates'
             },
             labels: data.labels,
             datasets: data.datasets.map(dataset => ({
@@ -518,7 +518,7 @@ class DataExportManager {
      * Share results helper
      */
     async shareResults() {
-        const title = 'MapRates Pro - Currency Exchange Rates';
+        const title = 'MapRates - Currency Exchange Rates';
         const text = 'Check out my currency exchange analysis!';
         await this.shareData(title, text);
         

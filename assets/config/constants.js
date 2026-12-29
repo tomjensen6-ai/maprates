@@ -63,7 +63,6 @@ export const CURRENCY_SYMBOLS = {
             "BWP": { symbol: "P", name: "Botswanan Pula" },
             "BRL": { symbol: "R$", name: "Brazilian Real" },
             "BND": { symbol: "$", name: "Brunei Dollar" },
-            "BGN": { symbol: "лв", name: "Bulgarian Lev" },
             "BIF": { symbol: "₣", name: "Burundian Franc" },
             "KHR": { symbol: "៛", name: "Cambodian Riel" },
             "XAF": { symbol: "₣", name: "Central African CFA Franc" },
@@ -150,7 +149,7 @@ export const CURRENCY_SYMBOLS = {
             "SAR": { symbol: "ر.س", name: "Saudi Riyal" },
             "SBD": { symbol: "$", name: "Solomon Islands Dollar" },
             "SCR": { symbol: "Rs", name: "Seychellois Rupee" },
-            "SLL": { symbol: "Le", name: "Sierra Leonean Leone" },
+            "SLE": { symbol: "Le", name: "Sierra Leonean Leone" },
             "SGD": { symbol: "$", name: "Singapore Dollar" },
             "SOS": { symbol: "Sh", name: "Somali Shilling" },
             "ZAR": { symbol: "R", name: "South African Rand" },
@@ -182,7 +181,7 @@ export const CURRENCY_SYMBOLS = {
             "WST": { symbol: "T", name: "Samoan Tala" },
             "YER": { symbol: "﷼", name: "Yemeni Rial" },
             "ZMW": { symbol: "ZK", name: "Zambian Kwacha" },
-            "ZWL": { symbol: "Z$", name: "Zimbabwean Dollar" }
+            "ZWG": { symbol: "ZiG", name: "Zimbabwe Gold" }
     };
 
 export const FLAG_MAP = {

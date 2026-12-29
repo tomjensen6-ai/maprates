@@ -9,7 +9,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const HISTORY_DAYS = 365;           // longest period the chart offers
 const MAX_AGE_MS = 60 * 60 * 1000;  // refetch after an hour
 const MAX_STALE_DAYS = 10;          // older than this is not a current series
-const TIMEOUT_MS = 15000;
+const TIMEOUT_MS = 8000;
 
 function isoDaysAgo(days) {
     return new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10);
@@ -72,26 +72,21 @@ class HistoricalDataManager {
         return series;
     }
 
-    // Change between the two latest published rates, for every currency against
-    // `base`: Map of code -> { percent, date }. Currencies without two recent
-    // rates are left out.
-    getLatestChanges(base) {
-        return this.remember(`changes-${base}`, async () => {
-            const byCurrency = new Map();
-            for (const r of await fetchRates({ from: isoDaysAgo(MAX_STALE_DAYS), base })) {
-                if (!byCurrency.has(r.quote)) byCurrency.set(r.quote, []);
-                byCurrency.get(r.quote).push(r);
-            }
-            const changes = new Map();
-            for (const [code, records] of byCurrency) {
-                if (records.length < 2) continue;
-                const [previous, latest] = records.slice(-2);
-                changes.set(code, {
-                    percent: (latest.rate / previous.rate - 1) * 100,
-                    date: latest.date
+    // Latest published rate for every currency against `base`, with the change from
+    // the rate before it: Map of code -> { rate, date, percent }. percent is null
+    // when there is no earlier rate to compare with.
+    getLatestRates(base) {
+        return this.remember(`latest-${base}`, async () => {
+            const latest = new Map();
+            for (const { quote, rate, date } of await fetchRates({ from: isoDaysAgo(MAX_STALE_DAYS), base })) {
+                const previous = latest.get(quote);
+                latest.set(quote, {
+                    rate, date,
+                    percent: previous ? (rate / previous.rate - 1) * 100 : null
                 });
             }
-            return changes;
+            if (latest.size === 0) throw new Error(`No rates published for ${base}`);
+            return latest;
         });
     }
 

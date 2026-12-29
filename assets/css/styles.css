@@ -1953,3 +1953,37 @@ body {
         opacity: 1;
     }
 }
+
+/* Phones: keep the currency menus and amounts inside the screen.
+   !important because the cards are styled inline from app.js. */
+@media (max-width: 600px) {
+    .currency-flow {
+        gap: 8px;
+    }
+
+    .currency-flow select {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 8px;
+    }
+
+    .rate-card {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 16px;
+    }
+
+    .rate-card > div:last-child {
+        justify-content: space-between;
+    }
+
+    .rate-card > div:last-child > div {
+        text-align: left !important;
+    }
+
+    .rate-sources {
+        position: static !important;
+        text-align: center;
+        margin: 16px 0 24px;
+    }
+}
