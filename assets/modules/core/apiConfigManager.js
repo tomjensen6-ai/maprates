@@ -19,9 +19,7 @@ class APIConfigManager {
               baseUrl: this.isDevelopment 
                   ? 'https://api.exchangerate.host'
                   : 'https://api.veylorcraft.com/api/rates', // Use branded proxy in production
-              apiKey: this.isDevelopment 
-                  ? '2104f185d521db5452124c1e9dc4da4d'
-                  : null,
+              apiKey: null, // for local use, set it in the browser; never here
               rateLimit: 10000,
               available: true,
               corsEnabled: true,
