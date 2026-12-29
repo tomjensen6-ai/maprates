@@ -434,6 +434,10 @@ export class CountrySelectionManager {
         const compactAmount = document.getElementById('compactAmount');
         if (compactAmount) compactAmount.value = '1';
         
+        // The old result belongs to the countries that were just cleared
+        const compactResult = document.getElementById('compactResult');
+        if (compactResult) compactResult.textContent = 'Select currencies';
+        
         this.updateDestinationsList();
         this.updateAddDestinationButton();
         this.updateSwapButtonVisibility();
