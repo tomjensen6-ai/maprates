@@ -225,7 +225,6 @@ class ChartUIManager {
                 <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
                     ${this.renderTimeframeButtons()}
                     ${isPremium ? this.renderIndicatorControls() : ''}
-                    ${isPremium ? this.renderAIButton() : ''}
                     ${isPremium ? this.renderOverlayButton() : ''}
                 </div>
                 <button class="close-chart-btn" aria-label="Close chart">✕</button>

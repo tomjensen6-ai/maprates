@@ -450,17 +450,6 @@
                     <!-- <button onclick="clearAllCaches()" class="action-btn secondary" style="background: #ea4335; color: white;">🗑️ Clear Cache</button> -->
                 </div>
                                 
-                <!-- DEBUG BUTTON -->
-                <button onclick="
-                    const chart = document.getElementById('chartContainer');
-                    const canvas = document.getElementById('historicalChart') || document.querySelector('canvas');
-                    const hasActiveClass = chart ? chart.classList.contains('chart-active') : false;
-                    alert('Chart Container: ' + (chart ? chart.offsetHeight + 'px, Display: ' + getComputedStyle(chart).display + ', Active: ' + hasActiveClass : 'NOT FOUND') + 
-                          '\nCanvas: ' + (canvas ? canvas.offsetHeight + 'px, Display: ' + getComputedStyle(canvas).display : 'NOT FOUND'));
-                "
-                " style="background: red; color: white; padding: 10px; margin: 10px;">
-                    🐛 Debug Chart
-                </button>
             </div>
 
             <!-- Map Container -->
@@ -610,7 +599,7 @@
                         </div>
                         
                         <div class="calc-rate-info">
-                            <span id="calcRateInfo">1 USD = 0.8500 EUR</span>
+                            <span id="calcRateInfo">Select currencies</span>
                         </div>
                     </div>
                 </div>
@@ -631,7 +620,6 @@
                             <button onclick="toggleIndicator('sma')" class="indicator-btn" data-indicator="sma">📈 SMA</button>
                             <button onclick="toggleIndicator('bollinger')" class="indicator-btn" data-indicator="bollinger">📊 Bollinger</button>
                             <button onclick="toggleIndicator('rsi')" class="indicator-btn" data-indicator="rsi">⚡ RSI</button>
-                            <button onclick="toggleAIPredictions()" class="indicator-btn" data-indicator="ai" style="background: linear-gradient(45deg, #4285f4, #34a853); color: white; border: none;">🤖 AI Forecast</button>
                         </div>
                         <button class="close-chart-btn" onclick="hideChart()">✕</button>
                     </div>
@@ -716,11 +704,12 @@
     </div>
     <!-- Attribution -->
 <div style="position: fixed; bottom: 10px; right: 10px; font-size: 11px; color: #666; background: rgba(255,255,255,0.8); padding: 5px 10px; border-radius: 5px;">
-    Exchange rates by <a href="https://exchangerate.host" target="_blank" style="color: #1a73e8;">ExchangeRate.host</a>
+    <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" style="color: #1a73e8;">Rates By Exchange Rate API</a>
+    · History: <a href="https://frankfurter.dev" target="_blank" rel="noopener" style="color: #1a73e8;">Frankfurter</a>
 </div>
     <!-- Version Number -->
 <div style="position: fixed; bottom: 5px; left: 5px; font-size: 8px; opacity: 0.3;">
-    v1.3.01
+    v1.4.00
 </div>
 <!-- Add this ONE line only -->
 <script src="assets/js/sportsBootstrap.js" type="module"></script>

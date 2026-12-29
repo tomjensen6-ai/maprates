@@ -351,22 +351,28 @@
             overlayManager.initialize(stateManager);
         }
 
-        // Store trend data to prevent random changes
-        window.currencyTrends = window.currencyTrends || {};
+        // Real change between the two latest published rates for the home currency
+        const currencyChanges = new Map(); // home currency code -> Map of changes
 
-        function getCurrencyTrend(currencyCode) {
-            if (!window.currencyTrends[currencyCode]) {
-                // Generate once and store
-                const isUp = Math.random() > 0.5;
-                const percentage = (Math.random() * 2 + 0.1).toFixed(2); // 0.1% to 2.1%
-                window.currencyTrends[currencyCode] = {
-                    direction: isUp ? 'up' : 'down',
-                    percentage: percentage,
-                    color: isUp ? '#10b981' : '#ef4444'
-                };
+        async function loadCurrencyChanges(base) {
+            try {
+                currencyChanges.set(base, await historicalDataManager.getLatestChanges(base));
+                updateDestinationsList();
+            } catch (error) {
+                console.warn('Rate changes not available:', error.message);
             }
-            return window.currencyTrends[currencyCode];
-        }        
+        }
+
+        // Returns null when there is no real change to show
+        function getCurrencyTrend(currencyCode) {
+            const homeCurrency = homeCountry ? getCurrencyForCountry(homeCountry.name) : null;
+            const change = currencyChanges.get(homeCurrency?.code)?.get(currencyCode);
+            if (!change) return null;
+
+            const percentage = Math.abs(change.percent).toFixed(2);
+            const direction = percentage === '0.00' ? 'flat' : change.percent > 0 ? 'up' : 'down';
+            return { direction, percentage, date: change.date };
+        }
         
         // Multiple currency overlay system
         let activeOverlays = []; // Array to store active overlay currencies
@@ -741,11 +747,6 @@
                 // Make cache manager globally available
                 window.cacheManager = cacheManager;
                 
-                // Pre-load popular currency pairs in background (after 5 seconds)
-                setTimeout(() => {
-                    preloadPopularPairs(cacheManager);  // ← PASS THE PARAMETER
-                }, 5000);
-
                 // Initialize map reset button with enhanced debugging
                 const mapResetBtn = document.getElementById('mapResetBtn');
                 console.log('Looking for mapResetBtn:', mapResetBtn);
@@ -1263,12 +1264,6 @@
                                 <button onclick="toggleIndicator('sma')" class="indicator-btn" data-indicator="sma">📈 SMA</button>
                                 <button onclick="toggleIndicator('bollinger')" class="indicator-btn" data-indicator="bollinger">📊 Bollinger</button>
                                 <button onclick="toggleIndicator('rsi')" class="indicator-btn" data-indicator="rsi">⚡ RSI</button>
-                                <button onclick="toggleAIPredictions()" class="indicator-btn" data-indicator="trend" style="
-                                    background: linear-gradient(45deg, #4285f4, #34a853); 
-                                    color: white; 
-                                    border: none; 
-                                    font-weight: 600;
-                                ">📈 Trend Analysis</button>
                             </div>
     
                             <!-- Divider before overlay currencies -->
@@ -1336,12 +1331,6 @@
         
         // Scroll to chart
         container.scrollIntoView({ behavior: 'smooth' });
-        
-        // Clear cache if needed
-        if (window.apiManager) {
-            console.log('🗑️ Clearing cache for fresh historical data...');
-            window.apiManager.cache.clear();
-        }
         
         // Load initial 7-day data
         await loadHistoricalData(7);
@@ -1541,9 +1530,11 @@
                             { code: overlay.currency, ...currencySymbols[overlay.currency] }, 
                             days
                         );
+                        // Match on date: the lines share one time axis
+                        const rateByDate = new Map(overlayData.map(item => [item.date, item.rate]));
                         return {
                             ...overlay,
-                            data: overlayData,
+                            data: historicalData.map(({ date }) => ({ date, rate: rateByDate.get(date) ?? null })),
                             error: null
                         };
                     } catch (error) {
@@ -1788,89 +1779,8 @@
             return EXCHANGERATE_HOST_API_KEY;
         }
 
-        // API Manager now in historicalDataManager module
-        window.apiManager = historicalDataManager.apiManager;
-        const apiManager = window.apiManager;
-
         async function fetchRealHistoricalData(homeCurrency, destCurrency, days) {
-            // Initialize the manager with progress callback
-            historicalDataManager.initialize((action, ...args) => {
-                if (action === 'start') {
-                    startProgress(args[0]);
-                } else if (action === 'update') {
-                    updateProgress(args[0], args[1], args[2]);
-                } else if (action === 'finish') {
-                    finishProgress();
-                }
-            });
-
-            // Initialize Mathematical Analysis with historicalDataManager
-            aiPredictions.initialize(historicalDataManager);
-            
-            // Use the manager to fetch data
             return await historicalDataManager.fetchRealHistoricalData(homeCurrency, destCurrency, days);
-        }
-
-        // Preload all timeframes for instant switching
-        async function preloadAllTimeframes() {
-            if (!homeCountry || !destinationCountry) return;
-            
-            const homeCurrency = getCurrencyForCountry(homeCountry.name);
-            const destCurrency = getCurrencyForCountry(destinationCountry.name);
-            
-            console.log('🚀 Starting background preload of all timeframes...');
-            
-            // All timeframes to preload
-            const timeframes = [
-                { days: 7, priority: 1 },   // 1W - highest priority
-                { days: 30, priority: 2 },  // 1M
-                { days: 365, priority: 3 }, // 1Y
-                { days: 90, priority: 4 },  // 3M
-                //{ days: 180, priority: 5 }, // 6M
-                //{ days: 730, priority: 6 }, // 2Y
-                //{ days: 1825, priority: 7 } // 5Y
-            ];
-            
-            // Sort by priority
-            timeframes.sort((a, b) => a.priority - b.priority);
-            
-            // Load each timeframe with staggered timing
-            for (const { days, priority } of timeframes) {
-                setTimeout(async () => {
-                    // Check if already cached
-                    const cached = window.chartCache.get(
-                        homeCurrency.code, 
-                        destCurrency.code, 
-                        days
-                    );
-                    
-                    if (cached) {
-                        console.log(`✅ ${days}D already cached`);
-                        return;
-                    }
-                    
-                    try {
-                        // Fetch real data
-                        const data = await fetchRealHistoricalData(
-                            homeCurrency, 
-                            destCurrency, 
-                            days
-                        );
-                        
-                        // Store in cache
-                        window.chartCache.set(
-                            homeCurrency.code,
-                            destCurrency.code,
-                            days,
-                            data
-                        );
-                        
-                        console.log(`✅ Pre-cached ${days}D chart`);
-                    } catch (error) {
-                        console.warn(`Failed to pre-cache ${days}D:`, error);
-                    }
-                }, priority * 200); // Stagger by 200ms per priority level
-            }
         }
 
         function isWeekend(date) {
@@ -2058,35 +1968,6 @@
                         }
                     }
                     
-                    // ========== ADD PRELOAD TRIGGER HERE ==========
-                    // Start preloading chart data for instant switching
-                    const homeCurrency = getCurrencyForCountry(homeCountry.name);
-                    const destCurrency = getCurrencyForCountry(destinationCountry.name);
-                    
-                    if (homeCurrency && destCurrency) {
-                        // Check if we need to preload for this currency pair
-                        const pairKey = `${homeCurrency.code}_${destCurrency.code}`;
-                        
-                        if (!window.preloadedPairs || window.preloadedPairs !== pairKey) {
-                            window.preloadedPairs = pairKey;
-                            
-                            // Delay preload to not interfere with initial calculations
-                            setTimeout(() => {
-                                console.log(`🚀 Starting background preload for ${pairKey}`);
-                                
-                                // Preload main timeframes
-                                if (typeof preloadAllTimeframes === 'function') {
-                                    preloadAllTimeframes();
-                                }
-                                
-                                // Also preload common overlay currencies
-                                if (typeof preloadOverlayCurrencies === 'function') {
-                                    preloadOverlayCurrencies();
-                                }
-                            }, 2000); // 2 second delay to let all initial updates complete
-                        }
-                    }
-                    // ========== END OF PRELOAD TRIGGER ==========
                 } 
             }, 100); 
         }
@@ -2118,6 +1999,7 @@
                 console.log(`Fetching exchange rates from ${homeCurrency.code} for ${actualDestinations.length} destinations`);
                 
                 // Use the ExchangeRateManager
+                loadCurrencyChanges(homeCurrency.code); // extra detail, so rates don't wait for it
                 await exchangeRateManager.fetchExchangeRates(homeCurrency);
                 
                 // Calculate conversions for ALL destinations
@@ -2137,6 +2019,13 @@
             } catch (error) {
                 console.error('Exchange rate error:', error);
                 showError(`Failed to get exchange rates: ${error.message}`);
+                
+                // Never leave an old number or "Loading..." next to the error
+                const compactResult = document.getElementById('compactResult');
+                if (compactResult && !exchangeRateManager.getCurrentRates()) {
+                    compactResult.textContent = 'No rate available';
+                }
+                updateDestinationsList();
             }
         }
 
@@ -2495,10 +2384,8 @@
                         compactResult.textContent = `${result} ${destCurrency.symbol}`;
                         console.log(`✅ Display updated: ${result} ${destCurrency.symbol}`);
                     } else {
-                        // Rate not in cache, fetch it
-                        compactResult.textContent = 'Calculating...';
-                        console.log('⏳ Rate not in cache, fetching...');
-                        updateMultipleExchangeRates();
+                        // Rates are loaded, but this currency is not among them
+                        compactResult.textContent = 'No rate available';
                     }
                 }
             } else {
@@ -2597,7 +2484,7 @@
                             font-size: 0.75rem;
                             font-weight: 600;
                         ">
-                            LIVE RATES
+                            DAILY RATES
                         </div>
                     </div>
                     <div style="display: flex; align-items: baseline; gap: 8px;">
@@ -2609,7 +2496,7 @@
                         </span>
                     </div>
                     <div style="font-size: 0.875rem; opacity: 0.8; margin-top: 8px;">
-                        Last updated: ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                        ${exchangeRateManager.rateDate ? `Rates from: ${exchangeRateManager.rateDate}` : ''}
                     </div>
                 </div>
                 
@@ -2680,8 +2567,11 @@
                 
                 // Use persistent trend data instead of random
                 const trendData = getCurrencyTrend(currency.code);
-                const trend = trendData.direction;
-                const trendPercent = trendData.percentage;
+                const trendStyle = {
+                    up: ['#dcfce7', '#16a34a', '↑'],
+                    down: ['#fee2e2', '#dc2626', '↓'],
+                    flat: ['#f3f4f6', '#6b7280', '→']
+                }[trendData?.direction];
                 
                 card.innerHTML = `
                     <div style="display: flex; align-items: center; gap: 20px; flex: 1;">
@@ -2756,7 +2646,7 @@
                                 <span style="color: #6b7280;">
                                     1 ${homeCurrency.code} = ${rate ? rate.toFixed(4) : '---'} ${currency.code}
                                 </span>
-                                <span style="
+                                ${trendData ? `<span title="Change from the previous published rate (${trendData.date})" style="
                                     display: inline-flex;
                                     align-items: center;
                                     gap: 2px;
@@ -2764,11 +2654,11 @@
                                     border-radius: 6px;
                                     font-size: 0.75rem;
                                     font-weight: 600;
-                                    background: ${trend === 'up' ? '#dcfce7' : '#fee2e2'};
-                                    color: ${trend === 'up' ? '#16a34a' : '#dc2626'};
+                                    background: ${trendStyle[0]};
+                                    color: ${trendStyle[1]};
                                 ">
-                                    ${trend === 'up' ? '↑' : '↓'} ${trendPercent}%
-                                </span>
+                                    ${trendStyle[2]} ${trendData.percentage}%
+                                </span>` : ''}
                             </div>
                         </div>
                         
@@ -3401,7 +3291,7 @@
             
             const totalUsed = Object.values(apiConfigManager.usage).reduce((sum, usage) => sum + usage.used, 0);
             const exchangerateUsage = apiConfigManager.usage.exchangerate;
-            const cacheStats = apiManager.getCacheStats();
+            const cacheStats = { size: 0, hitRate: 0 };
             
             statusDiv.innerHTML = `
                 📡 API: ${exchangerateUsage.used}/${exchangerateUsage.limit} requests
@@ -4715,14 +4605,14 @@ currentChart.update('none');
             const conversions = destinationCountries.map(dest => {
                 const currency = getCurrencyForCountry(dest.name);
                 const currentRates = exchangeRateManager.getCurrentRates();
-                const rate = currentRates?.[currency.code] || 1;
+                const rate = currentRates?.[currency.code];
                 
                 return {
                     country: dest.name,
                     currency: currency,
                     rate: rate
                 };
-            });
+            }).filter(conversion => conversion.rate); // leave out countries without a rate
             
             dataExportManager.exportConversions(conversions, homeCurrency, amount, 'csv');
         }
@@ -5249,24 +5139,9 @@ currentChart.update('none');
                     try {
                         console.log(`📡 Fetching fresh rate for ${from} to ${to}`);
                         
-                        // Create a temporary currency object for the fetch
-                        const tempCurrency = { 
-                            code: from,
-                            symbol: window.CURRENCY_SYMBOLS?.[from]?.symbol || from,
-                            name: window.CURRENCY_SYMBOLS?.[from]?.name || from
-                        };
-                        
-                        // Fetch fresh rates with 'from' as base
-                        await exchangeRateManager.fetchExchangeRates(tempCurrency);
-                        
-                        // Get the newly fetched rates
-                        const newRates = exchangeRateManager.getCurrentRates();
-                        
-                        // Check if we got the rate we need
-                        if (newRates && newRates[to]) {
-                            console.log(`✅ Got rate: 1 ${from} = ${newRates[to]} ${to}`);
-                            return newRates[to];
-                        }
+                        // Must not replace the app's rates, which belong to the home currency
+                        const rate = await exchangeRateManager.fetchRate(from, to);
+                        if (rate) return rate;
                         
                         console.warn(`⚠️ Rate for ${to} not found in fetched data`);
                     } catch (error) {

@@ -91,6 +91,12 @@ class ChartManager {
 
     // Show chart error
     showChartError(message) {
+        // Do not leave the previous chart's numbers next to an error
+        this.currentHistoricalData = null;
+        ['chartHighest', 'chartLowest', 'chartChange'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = '-';
+        });
         const wrapper = document.querySelector('.chart-wrapper');
         if (wrapper) {
             wrapper.innerHTML = `

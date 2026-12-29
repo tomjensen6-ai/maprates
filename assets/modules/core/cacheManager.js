@@ -4,7 +4,7 @@
 
 export class SmartCacheManager {
     constructor() {
-        this.CACHE_VERSION = 'v1.2';
+        this.CACHE_VERSION = 'v1.3'; // v1.2 entries may hold invented rates
         this.CACHE_PREFIX = 'maprates_cache_';
         this.MAX_CACHE_AGE = {
             historical: 24 * 60 * 60 * 1000, // 24 hours for historical data
@@ -183,14 +183,7 @@ export class SmartCacheManager {
             }
         }
         
-        // If global function not available, return empty data to prevent errors
-        console.warn(`💾 fetchRealHistoricalData not available globally, using fallback for ${fromCurrency}→${toCurrency}`);
-        
-        // Return minimal fallback data structure
-        return [{
-            date: new Date().toISOString().split('T')[0],
-            rate: 1.0
-        }];
+        throw new Error('Rate history is not available');
     }
     
     cacheHistoricalData(cacheKey, data) {

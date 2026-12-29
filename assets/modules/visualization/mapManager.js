@@ -920,11 +920,11 @@ export class MapManager {
                             Rate: ${rate.toFixed(4)}
                         </div>
                         ${trendData ? `
-                            <div style="font-size: 9px; color: ${trendData.direction === 'up' ? '#68d391' : '#fc8181'};">
-                                ${trendData.direction === 'up' ? '↑' : '↓'} ${trendData.percentage}% from yesterday
+                            <div style="font-size: 9px; color: ${{ up: '#68d391', down: '#fc8181', flat: '#a0aec0' }[trendData.direction]};">
+                                ${{ up: '↑', down: '↓', flat: '→' }[trendData.direction]} ${trendData.percentage}% from the previous rate
                             </div>
                         ` : ''}
-                        ${this.getSmartExchangeAdvice(rate, trendData, countryCurrency.code)}
+                        ${this.getSmartExchangeAdvice(rate, countryCurrency.code)}
                     </div>`;
             } else {
                 htmlContent += `
@@ -1299,41 +1299,17 @@ export class MapManager {
         
         return info.join('');
     }
-    getSmartExchangeAdvice(rate, trend, currencyCode) {
+    getSmartExchangeAdvice(rate, currencyCode) {
     if (!rate) return '';
     
-    // Provide smart, actionable advice based on rate and trend
+    // No "good time to exchange" advice: one day's change can't support it
     let advice = '';
     
     // Check if it's a good exchange rate historically
     const isVolatile = ['TRY', 'ARS', 'ZAR', 'BRL', 'RUB', 'MXN', 'INR'].includes(currencyCode);
     const isStable = ['CHF', 'EUR', 'GBP', 'CAD', 'AUD', 'SGD', 'JPY'].includes(currencyCode);
     
-    if (trend && trend.direction === 'down' && Math.abs(trend.percentage) > 0.5) {
-        // Currency is weakening = good for exchange
-        advice = `<div style="
-            font-size: 9px; 
-            color: #68d391; 
-            background: rgba(104, 211, 145, 0.1); 
-            padding: 2px 4px; 
-            border-radius: 2px;
-            margin-top: 3px;
-        ">
-            💡 Good time to exchange
-        </div>`;
-    } else if (trend && trend.direction === 'up' && Math.abs(trend.percentage) > 1) {
-        // Currency strengthening = wait if possible
-        advice = `<div style="
-            font-size: 9px; 
-            color: #fbd38d; 
-            background: rgba(251, 211, 141, 0.1); 
-            padding: 2px 4px; 
-            border-radius: 2px;
-            margin-top: 3px;
-        ">
-            ⏰ Consider waiting
-        </div>`;
-    } else if (isVolatile) {
+    if (isVolatile) {
         advice = `<div style="
             font-size: 9px; 
             color: #fc8181; 

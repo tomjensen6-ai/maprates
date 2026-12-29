@@ -1,255 +1,98 @@
-// assets/modules/historicalDataManager.js
+// assets/modules/data/historicalDataManager.js
+//
+// Real daily exchange rates from Frankfurter (https://frankfurter.dev): central
+// bank data, free, no API key. If a rate is missing we throw, so the app can say
+// so. Never invent a number here.
+
+const RATES_URL = 'https://api.frankfurter.dev/v2/rates';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const HISTORY_DAYS = 365;           // longest period the chart offers
+const MAX_AGE_MS = 60 * 60 * 1000;  // refetch after an hour
+const MAX_STALE_DAYS = 10;          // older than this is not a current series
+const TIMEOUT_MS = 15000;
+
+function isoDaysAgo(days) {
+    return new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10);
+}
+
+async function fetchRates(params) {
+    const response = await fetch(`${RATES_URL}?${new URLSearchParams(params)}`, {
+        signal: AbortSignal.timeout(TIMEOUT_MS)
+    });
+    if (response.status === 404 || response.status === 422) return [];
+    if (!response.ok) {
+        throw new Error('The rate service is not answering right now. Please try again later.');
+    }
+    const records = await response.json();
+    return records
+        .filter(r => Number.isFinite(r.rate) && r.rate > 0)
+        .sort((a, b) => a.date.localeCompare(b.date));
+}
 
 class HistoricalDataManager {
     constructor() {
-        // All historical calls go via our secure proxy (no key in client)
-        this.PROXY_BASE = 'https://api.veylorcraft.com';
-        this.apiManager = null;
-        this.progressCallback = null;
+        this.requests = new Map(); // key -> { time, promise }
     }
 
-    // Initialize with callbacks
-    initialize(progressCallback) {
-        this.progressCallback = progressCallback;
-        this.apiManager = new APIManager();
+    // Share one request between everyone asking for the same thing.
+    remember(key, load) {
+        const known = this.requests.get(key);
+        if (known && Date.now() - known.time < MAX_AGE_MS) return known.promise;
+
+        const promise = load();
+        this.requests.set(key, { time: Date.now(), promise });
+        promise.catch(() => this.requests.delete(key)); // let a failed request be retried
+        return promise;
     }
 
-    // Main function to fetch real historical data
+    // One request covers every chart period for a pair.
+    getYear(from, to) {
+        return this.remember(`${from}-${to}`, () => fetchRates({
+            from: isoDaysAgo(HISTORY_DAYS), base: from, quotes: to
+        }));
+    }
+
+    // Returns [{ date, rate }], oldest first. Throws if there is no real data.
     async fetchRealHistoricalData(homeCurrency, destCurrency, days) {
-        console.log(`📡 Fetching REAL historical data: ${homeCurrency.code} to ${destCurrency.code} for ${days} days`);
-        
-        // Clear cache for this request to ensure fresh data
-        const cachePattern = `${homeCurrency.code}-${destCurrency.code}`;
-        console.log(`🗑️ Clearing cache for pattern: ${cachePattern}`);
-        
-        const historicalData = [];
-        const now = new Date();
-        const successfulDays = [];
-        const failedDays = [];
-        
-        try {
-            // First get current rate to establish baseline
-            console.log('📡 Getting current rate as baseline...');
-            const currentResponse = await fetch(`https://api.veylorcraft.com/api/rates?endpoint=latest&base=${homeCurrency.code}`);
-            const currentData = await currentResponse.json();
-            const currentRate = currentData.rates[destCurrency.code];
-            
-            if (!currentRate) {
-                throw new Error(`No current rate available for ${destCurrency.code}`);
-            }
-            
-            console.log(`✅ Current rate baseline: 1 ${homeCurrency.code} = ${currentRate} ${destCurrency.code}`);
-            
-            // Try ExchangeRate.host for historical data (real API) - BATCH OPTIMIZED
-            console.log('📡 Attempting ExchangeRate.host historical API with batch processing...');
+        const from = homeCurrency.code;
+        const to = destCurrency.code;
 
-            const batchSize = 5; // Process 5 dates at a time
-            const totalBatches = Math.ceil(days / batchSize);
-
-            // Initialize progress tracking
-            if (this.progressCallback) {
-                this.progressCallback('start', days);
-            }
-            let processedDays = 0;
-
-            for (let batch = 0; batch < totalBatches; batch++) {
-                console.log(`📦 Processing batch ${batch + 1}/${totalBatches}...`);
-                const batchPromises = [];
-                
-                // Create promises for this batch
-                for (let i = batch * batchSize; i < Math.min((batch + 1) * batchSize, days); i++) {
-                    const dayIndex = days - 1 - i;
-                    const date = new Date(now);
-                    date.setDate(date.getDate() - dayIndex - 1);
-                    const dateStr = date.toISOString().split('T')[0];
-                    
-                    // Create promise for this date
-                    const datePromise = this.fetchExchangeRateHostData(homeCurrency.code, destCurrency.code, dateStr)
-                        .then(rate => {
-                            if (rate && !isNaN(rate) && rate > 0) {
-                                console.log(`✅ REAL rate for ${dateStr}: ${rate}`);
-                                return { dateStr, rate: parseFloat(rate.toFixed(6)), success: true };
-                            } else {
-                                throw new Error(`Invalid rate: ${rate}`);
-                            }
-                        })
-                        .catch(error => {
-                            console.warn(`❌ Failed to get real data for ${dateStr}: ${error.message}`);
-                            // Fallback: use current rate with small variation
-                            const variation = (Math.random() - 0.5) * 0.01;
-                            const fallbackRate = currentRate * (1 + variation);
-                            return { dateStr, rate: parseFloat(fallbackRate.toFixed(6)), success: false };
-                        });
-                    
-                    batchPromises.push(datePromise);
-                }
-                
-                // Wait for entire batch to complete
-                const batchResults = await Promise.all(batchPromises);
-                
-                // Process batch results
-                batchResults.forEach(result => {
-                    historicalData.push({
-                        date: result.dateStr,
-                        rate: result.rate
-                    });
-                    
-                    if (result.success) {
-                        successfulDays.push(result.dateStr);
-                    } else {
-                        failedDays.push(result.dateStr);
-                    }
-                });
-                
-                console.log(`✅ Batch ${batch + 1} complete: ${batchResults.filter(r => r.success).length}/${batchResults.length} successful`);
-                
-                // DEBUG: Check batch progress
-                console.log(`🔍 DEBUG: batch=${batch}, totalBatches=${totalBatches}, continuing=${batch < totalBatches - 1}`);
-                console.log(`🔍 DEBUG: Current historicalData length: ${historicalData.length}`);
-                
-                // Update progress
-                processedDays += batchResults.length;
-                if (this.progressCallback) {
-                    this.progressCallback('update', processedDays, days, batch + 1);
-                }
-                console.log(`📊 Progress: ${processedDays}/${days} days processed`);
-                
-                // Small delay between batches to be respectful to API
-                if (batch < totalBatches - 1) {
-                    await new Promise(resolve => setTimeout(resolve, 200));
-                }
-            }
-            
-            // Finish progress when ALL batches complete
-            if (this.progressCallback) {
-                this.progressCallback('finish');
-            }
-            console.log(`📊 Data collection complete: ${successfulDays.length} real, ${failedDays.length} fallback`);
-            
-            // If we got good data, use it
-            if (successfulDays.length >= Math.floor(days * 0.7)) {
-                console.log('✅ Using REAL historical data from ExchangeRate.host');
-                // Sort and return real data
-                return historicalData.sort((a, b) => new Date(a.date) - new Date(b.date));
-            } else {
-                console.log('⚠️ Not enough real data, using enhanced sample');
-                return await this.generateEnhancedSampleData(homeCurrency, destCurrency, days);
-            }
-            
-        } catch (error) {
-            console.error('❌ Complete API failure, using enhanced simulation:', error);
-            // Only use simulation as last resort
-            return await this.generateEnhancedSampleData(homeCurrency, destCurrency, days);
+        if (from === to) {
+            throw new Error(`Both countries use ${from}, so there is no exchange rate to chart.`);
         }
+
+        const start = isoDaysAgo(days);
+        const series = (await this.getYear(from, to))
+            .filter(r => r.date >= start)
+            .map(r => ({ date: r.date, rate: r.rate }));
+
+        if (series.length < 2 || series[series.length - 1].date < isoDaysAgo(MAX_STALE_DAYS)) {
+            throw new Error(`No recent history is available for ${from} to ${to}.`);
+        }
+        return series;
     }
 
-    // Professional cross-rate calculation for ExchangeRate.host historical data
-    async fetchExchangeRateHostData(fromCurrency, toCurrency, date) {
-        try {
-            // Use the working ExchangeRate.host API with your key
-            const url = `${this.PROXY_BASE}/api/rates?endpoint=historical&date=${date}&base=${fromCurrency}&symbols=${toCurrency}`;
-            console.log(`📡 ExchangeRate.host API call: ${date} ${fromCurrency}→${toCurrency}`);
-            
-            const response = await fetch(url);
-            
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    // Change between the two latest published rates, for every currency against
+    // `base`: Map of code -> { percent, date }. Currencies without two recent
+    // rates are left out.
+    getLatestChanges(base) {
+        return this.remember(`changes-${base}`, async () => {
+            const byCurrency = new Map();
+            for (const r of await fetchRates({ from: isoDaysAgo(MAX_STALE_DAYS), base })) {
+                if (!byCurrency.has(r.quote)) byCurrency.set(r.quote, []);
+                byCurrency.get(r.quote).push(r);
             }
-            
-            const data = await response.json();
-            console.log(`🔍 API Response validation:`, {
-                success: data.success,
-                date: data.date,
-                hasQuotes: !!data.quotes,
-                quotesCount: data.quotes ? Object.keys(data.quotes).length : 0
-            });
-            
-            // Validate API response structure
-            if (!data.success) {
-                const errorMessage = data.error?.info || 'API returned success: false';
-                throw new Error(`API Error: ${errorMessage}`);
+            const changes = new Map();
+            for (const [code, records] of byCurrency) {
+                if (records.length < 2) continue;
+                const [previous, latest] = records.slice(-2);
+                changes.set(code, {
+                    percent: (latest.rate / previous.rate - 1) * 100,
+                    date: latest.date
+                });
             }
-            
-            if (!data.quotes || typeof data.quotes !== 'object') {
-                throw new Error('Invalid API response - missing quotes object');
-            }
-            
-            // Input validation
-            if (!fromCurrency || !toCurrency || fromCurrency.length !== 3 || toCurrency.length !== 3) {
-                throw new Error(`Invalid currency codes: ${fromCurrency}→${toCurrency}`);
-            }
-            
-            // Same currency check
-            if (fromCurrency === toCurrency) {
-                console.log('✅ Same currency conversion, rate = 1.0');
-                return 1.0;
-            }
-            
-            const directKey = `${fromCurrency}${toCurrency}`;
-            const reverseKey = `${toCurrency}${fromCurrency}`;
-            
-            // Strategy 1: Direct rate (highest confidence)
-            if (data.quotes[directKey] && typeof data.quotes[directKey] === 'number' && data.quotes[directKey] > 0) {
-                const rate = data.quotes[directKey];
-                console.log(`✅ DIRECT RATE: ${directKey} = ${rate} (source: exchangerate.host)`);
-                return rate;
-            }
-            
-            // Strategy 2: Reverse rate calculation (high confidence)
-            if (data.quotes[reverseKey] && typeof data.quotes[reverseKey] === 'number' && data.quotes[reverseKey] > 0) {
-                const reverseRate = data.quotes[reverseKey];
-                const calculatedRate = 1 / reverseRate;
-                console.log(`✅ REVERSE RATE: ${reverseKey} = ${reverseRate}, calculated ${directKey} = ${calculatedRate}`);
-                
-                // Validation check
-                if (Math.abs((calculatedRate * reverseRate) - 1.0) < 0.0001) {
-                    return calculatedRate;
-                } else {
-                    console.error('❌ Reverse rate validation failed - mathematical inconsistency');
-                }
-            }
-            
-            // Strategy 3: Cross-rate calculation via major currencies (medium confidence)
-            const majorCurrencies = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD'];
-            
-            for (const baseCurrency of majorCurrencies) {
-                if (baseCurrency === fromCurrency || baseCurrency === toCurrency) continue;
-                
-                const baseToFrom = data.quotes[`${baseCurrency}${fromCurrency}`];
-                const baseToTo = data.quotes[`${baseCurrency}${toCurrency}`];
-                
-                // Validate both rates exist and are positive numbers
-                if (baseToFrom && baseToTo && 
-                    typeof baseToFrom === 'number' && typeof baseToTo === 'number' &&
-                    baseToFrom > 0 && baseToTo > 0) {
-                    
-                    const crossRate = baseToTo / baseToFrom;
-                    
-                    // Sanity checks
-                    if (crossRate > 0 && crossRate < 10000 && !isNaN(crossRate) && isFinite(crossRate)) {
-                        console.log(`✅ CROSS RATE via ${baseCurrency}: ${fromCurrency}→${toCurrency} = ${crossRate}`);
-                        console.log(`   Formula: (${baseCurrency}→${toCurrency}) / (${baseCurrency}→${fromCurrency})`);
-                        console.log(`   Numbers: ${baseToTo} / ${baseToFrom} = ${crossRate}`);
-                        return crossRate;
-                    } else {
-                        console.warn(`⚠️ Cross rate via ${baseCurrency} failed sanity check: ${crossRate}`);
-                    }
-                }
-            }
-            
-            // Strategy 4: Failed - comprehensive logging
-            console.error('❌ CRITICAL: No valid conversion path found');
-            console.error('   Direct key checked:', directKey, '- exists:', !!data.quotes[directKey]);
-            console.error('   Reverse key checked:', reverseKey, '- exists:', !!data.quotes[reverseKey]);
-            console.error('   Major currencies attempted:', majorCurrencies);
-            console.error('   Available quote patterns:', Object.keys(data.quotes).slice(0, 20));
-            
-            throw new Error(`No valid exchange rate found for ${fromCurrency}→${toCurrency} on ${date}`);
-            
-        } catch (error) {
-            console.warn(`❌ ExchangeRate.host failed for ${date}:`, error.message);
-            throw error;
-        }
+            return changes;
+        });
     }
 
     // Deterministic random functions
@@ -319,194 +162,9 @@ class HistoricalDataManager {
             return 0.04;
         }
     }
-
-    async generateEnhancedSampleData(homeCurrency, destCurrency, days) {
-        try {
-            console.log('🚫 Enhanced sample should not be called for real historical data');
-            throw new Error('Should use real historical API instead');
-            
-        } catch (error) {
-            return this.generateBasicSampleData(homeCurrency, destCurrency, days);
-        }
-    }
-
-    generateBasicSampleData(homeCurrency, destCurrency, days) {
-        const historicalData = [];
-        const now = new Date();
-        const baseRate = 1.0;
-        
-        for (let i = days - 1; i >= 0; i--) {
-            const date = new Date(now);
-            date.setDate(date.getDate() - i);
-            
-            const variation = (Math.random() - 0.5) * 0.02;
-            const rate = baseRate * (1 + variation);
-            
-            historicalData.push({
-                date: date.toISOString().split('T')[0],
-                rate: parseFloat(Math.max(rate, 0.0001).toFixed(6))
-            });
-        }
-        
-        return historicalData;
-    }
-
-    fillDataGaps(historicalData, expectedDays) {
-        historicalData.sort((a, b) => new Date(a.date) - new Date(b.date));
-        
-        const filledData = [];
-        const now = new Date();
-        
-        for (let i = expectedDays - 1; i >= 0; i--) {
-            const targetDate = new Date(now);
-            targetDate.setDate(targetDate.getDate() - i);
-            const targetDateStr = targetDate.toISOString().split('T')[0];
-            
-            const existingData = historicalData.find(item => item.date === targetDateStr);
-            
-            if (existingData) {
-                filledData.push(existingData);
-            } else {
-                // Use the closest available rate
-                const closestRate = historicalData.length > 0 ? historicalData[historicalData.length - 1].rate : 1.0;
-                filledData.push({
-                    date: targetDateStr,
-                    rate: closestRate
-                });
-            }
-        }
-        
-        return filledData;
-    }
-}
-
-// API Manager class (also extracted from app.js)
-class APIManager {
-    constructor() {
-        this.providers = {
-            exchangeratehost: {
-                name: 'ExchangeRate.host',
-                baseUrl: 'https://api.exchangerate.host',
-                rateLimit: 1000,
-                available: true,
-                corsEnabled: true
-            },
-            exchangerate: {
-                name: 'ExchangeRate-API',
-                baseUrl: 'https://api.exchangerate-api.com/v4',
-                rateLimit: 1500,
-                available: true,
-                corsEnabled: true
-            }
-        };
-        this.usage = {
-            exchangerate: { used: 0, limit: 1500, resetDate: null }
-        };
-        this.cache = new Map();
-        this.maxCacheAge = 2 * 60 * 1000; // Only 2 minutes cache to get fresh data
-    }
-    
-    getCacheKey(base, target, date) {
-        return `${base}-${target}-${date}`;
-    }
-    
-    isCacheValid(cacheEntry) {
-        return Date.now() - cacheEntry.timestamp < this.maxCacheAge;
-    }
-    
-    async fetchHistoricalRate(base, target, date, preferredProvider = 'exchangerate') {
-        const cacheKey = this.getCacheKey(base, target, date);
-        
-        // DISABLED CACHE for historical data to ensure real rates
-        console.log(`🚫 Cache bypassed for historical accuracy: ${cacheKey}`);
-        if (this.cache.has(cacheKey)) {
-            this.cache.delete(cacheKey); // Clear any existing cache
-        }
-        
-        const providers = [preferredProvider, ...Object.keys(this.providers).filter(p => p !== preferredProvider)];
-        
-        for (const providerName of providers) {
-            const provider = this.providers[providerName];
-            
-            if (!provider.available || this.isRateLimited(providerName)) {
-                continue;
-            }
-            
-            try {
-                const rate = await this.fetchFromSingleProvider(providerName, base, target, date);
-                
-                if (rate && !isNaN(rate)) {
-                    // Cache for this specific date
-                    this.cache.set(cacheKey, {
-                        rate: rate,
-                        timestamp: Date.now(),
-                        provider: providerName
-                    });
-                    
-                    this.updateUsage(providerName);
-                    return rate;
-                }
-            } catch (error) {
-                continue;
-            }
-        }
-        
-        throw new Error(`No data available for ${base}/${target} on ${date}`);
-    }
-    
-    async fetchFromSingleProvider(providerName, base, target, date) {
-        if (providerName === 'exchangerate') {
-            try {
-                await new Promise(resolve => setTimeout(resolve, 100));
-                
-                // Use current rate API (works reliably, no CORS issues)
-                const url = `https://api.veylorcraft.com/api/rates?endpoint=latest&base=${base}`;
-                console.log(`📡 Fetching current rate: ${url}`);
-                
-                const response = await fetch(url);
-                
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
-                
-                const data = await response.json();
-                const rate = data.rates?.[target];
-                
-                if (!rate || isNaN(rate)) {
-                    throw new Error(`No valid rate for ${target}`);
-                }
-                
-                console.log(`✅ Got current rate: 1 ${base} = ${rate} ${target} (used for ${date})`);
-                return rate;
-                
-            } catch (error) {
-                throw error;
-            }
-        }
-        
-        throw new Error(`Provider ${providerName} not implemented`);
-    }
-    
-    isRateLimited(providerName) {
-        const usage = this.usage[providerName];
-        return usage && usage.used >= usage.limit;
-    }
-    
-    updateUsage(providerName) {
-        if (this.usage[providerName]) {
-            this.usage[providerName].used++;
-        }
-    }
-    
-    getCacheStats() {
-        return {
-            size: this.cache.size,
-            hitRate: this.cacheHits / (this.cacheHits + this.cacheMisses) || 0
-        };
-    }
 }
 
 // Create singleton instance
 const historicalDataManager = new HistoricalDataManager();
 
-export { historicalDataManager, HistoricalDataManager, APIManager };
+export { historicalDataManager, HistoricalDataManager };

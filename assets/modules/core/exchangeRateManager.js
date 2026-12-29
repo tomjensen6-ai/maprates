@@ -5,12 +5,23 @@ export class ExchangeRateManager {
     constructor() {
         this.currentExchangeRates = null;
         this.currentExchangeRate = null;
+        this.rateDate = null;
+        this.baseCode = null; // currency the current rates are measured from
         this.apiEndpoint = 'https://api.exchangerate-api.com/v4/latest/';
     }
 
     async fetchExchangeRates(homeCurrency) {
         if (!homeCurrency || !homeCurrency.code) {
             throw new Error('Valid home currency required');
+        }
+
+        // Rates for another home currency must never stay on screen as if they were
+        // this one's, whether the request is slow or fails.
+        if (this.baseCode !== homeCurrency.code) {
+            this.baseCode = homeCurrency.code;
+            this.currentExchangeRates = null;
+            this.rateDate = null;
+            window.currentExchangeRates = null;
         }
 
         try {
@@ -29,7 +40,11 @@ export class ExchangeRateManager {
                 throw new Error(`API Error: ${data.error || 'No rates in response'}`);
             }
 
+            // The home currency was changed while this request was running
+            if (this.baseCode !== homeCurrency.code) return data.rates;
+
             this.currentExchangeRates = data.rates;
+            this.rateDate = data.date ?? null; // the day the source published them
             
             // Also update window global for compatibility
             window.currentExchangeRates = data.rates;
@@ -42,6 +57,13 @@ export class ExchangeRateManager {
             console.error('Exchange rate fetch error:', error);
             throw error;
         }
+    }
+
+    // One-off lookup that leaves the app's current rates alone
+    async fetchRate(from, to) {
+        const response = await fetch(`${this.apiEndpoint}${from}`);
+        if (!response.ok) throw new Error(`API request failed: ${response.status}`);
+        return (await response.json()).rates?.[to] ?? null;
     }
 
     calculateConversions(destinationCountries, homeCurrency, getCurrencyForCountry) {
