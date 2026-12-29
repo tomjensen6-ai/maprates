@@ -47,9 +47,6 @@ class PremiumFeaturesManager {
             }
         };
         
-        // Track feature usage for analytics
-        this.featureUsageAttempts = {};
-        
         // Dependencies
         this.stateManager = null;
     }
@@ -62,9 +59,6 @@ class PremiumFeaturesManager {
         
         // Set dependencies
         this.stateManager = dependencies.stateManager || window.stateManager;
-        
-        // Load saved subscription status
-        this.loadSubscriptionStatus();
         
         // Update features based on subscription
         this.updateFeatures();
@@ -126,9 +120,6 @@ class PremiumFeaturesManager {
      * Gate a premium feature
      */
     requiresPremium(featureName, callback) {
-        // Track attempt
-        this.trackFeatureAttempt(featureName);
-        
         if (this.canAccessFeature(featureName)) {
             // User has access, execute callback
             if (callback && typeof callback === 'function') {
@@ -272,7 +263,6 @@ class PremiumFeaturesManager {
         // For testing, just enable premium features
         this.isPremiumUser = true;
         this.updateFeatures();
-        this.saveSubscriptionStatus();
         this.closePremiumModal();
         
         // Show success message
@@ -325,40 +315,6 @@ class PremiumFeaturesManager {
         }, 5000);
     }
 
-    /**
-     * Track feature usage attempts
-     */
-    trackFeatureAttempt(featureName) {
-        if (!this.featureUsageAttempts[featureName]) {
-            this.featureUsageAttempts[featureName] = 0;
-        }
-        this.featureUsageAttempts[featureName]++;
-        
-        // Save analytics
-        this.saveAnalytics();
-    }
-
-    // Track layer usage for premium analytics
-    trackLayerUsage(layerName) {
-        if (!this.layerUsage) {
-            this.layerUsage = {};
-        }
-        
-        if (!this.layerUsage[layerName]) {
-            this.layerUsage[layerName] = {
-                count: 0,
-                firstUsed: Date.now(),
-                lastUsed: null
-            };
-        }
-        
-        this.layerUsage[layerName].count++;
-        this.layerUsage[layerName].lastUsed = Date.now();
-        
-        // Save to localStorage for persistence
-        localStorage.setItem('maprates_layer_usage', JSON.stringify(this.layerUsage));
-    }
-
     // Premium layer features
     getLayerFeatures(layerName) {
         const features = {
@@ -382,64 +338,11 @@ class PremiumFeaturesManager {
     }
 
     /**
-     * Get feature usage analytics
-     */
-    getFeatureAnalytics() {
-        return {
-            attempts: this.featureUsageAttempts,
-            mostRequested: Object.entries(this.featureUsageAttempts)
-                .sort(([,a], [,b]) => b - a)
-                .slice(0, 3)
-                .map(([feature]) => feature)
-        };
-    }
-
-    /**
-     * Save subscription status
-     */
-    saveSubscriptionStatus() {
-        localStorage.setItem('premiumStatus', JSON.stringify({
-            isPremium: this.isPremiumUser,
-            features: this.features,
-            timestamp: new Date().toISOString()
-        }));
-    }
-
-    /**
-     * Load subscription status
-     */
-    loadSubscriptionStatus() {
-        const saved = localStorage.getItem('premiumStatus');
-        if (saved) {
-            try {
-                const status = JSON.parse(saved);
-                this.isPremiumUser = status.isPremium;
-                
-                // For testing, keep premium enabled
-                this.isPremiumUser = true;
-            } catch (error) {
-                console.error('Error loading subscription status:', error);
-            }
-        }
-    }
-
-    /**
-     * Save analytics
-     */
-    saveAnalytics() {
-        localStorage.setItem('premiumAnalytics', JSON.stringify({
-            attempts: this.featureUsageAttempts,
-            timestamp: new Date().toISOString()
-        }));
-    }
-
-    /**
      * Reset to free tier
      */
     resetToFree() {
         this.isPremiumUser = false;
         this.updateFeatures();
-        this.saveSubscriptionStatus();
         
         if (window.updateAddDestinationButton) {
             window.updateAddDestinationButton();

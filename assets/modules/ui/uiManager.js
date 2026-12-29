@@ -296,7 +296,6 @@ class UIManager {
     // Update theme
     updateTheme(theme) {
         document.body.className = `theme-${theme}`;
-        localStorage.setItem('selectedTheme', theme);
     }
 }
 

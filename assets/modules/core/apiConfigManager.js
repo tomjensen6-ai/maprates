@@ -58,9 +58,6 @@ class APIConfigManager {
         
         // Active provider
         this.activeProvider = 'exchangeratehost';
-        
-        // Load saved configuration
-        this.loadConfiguration();
     }
 
     /**
@@ -68,11 +65,6 @@ class APIConfigManager {
      */
     init() {
         if (this.isInitialized) return;
-        
-        // Load any saved API keys from localStorage (for development)
-        if (this.isDevelopment) {
-            this.loadSavedAPIKeys();
-        }
         
         // Reset usage counters if needed
         this.checkUsageReset();
@@ -214,7 +206,6 @@ class APIConfigManager {
     setActiveProvider(providerName) {
         if (this.providers[providerName] && this.providers[providerName].available) {
             this.activeProvider = providerName;
-            this.saveConfiguration();
             console.log(`✅ Active API provider set to: ${providerName}`);
             return true;
         }
@@ -228,7 +219,6 @@ class APIConfigManager {
     trackUsage(providerName) {
         if (this.usage[providerName]) {
             this.usage[providerName].used++;
-            this.saveUsage();
             
             // Check if limit is approaching
             const usage = this.usage[providerName];
@@ -280,7 +270,6 @@ class APIConfigManager {
                 this.usage[provider].resetDate = new Date().toISOString();
             }
         }
-        this.saveUsage();
     }
 
     /**
@@ -316,102 +305,6 @@ class APIConfigManager {
                 name,
                 ...provider
             }));
-    }
-
-    /**
-     * Save API key to localStorage
-     */
-    saveAPIKey(providerName, apiKey) {
-        const keys = JSON.parse(localStorage.getItem('apiKeys') || '{}');
-        keys[providerName] = apiKey;
-        localStorage.setItem('apiKeys', JSON.stringify(keys));
-    }
-
-    /**
-     * Load saved API keys
-     */
-    loadSavedAPIKeys() {
-        const keys = JSON.parse(localStorage.getItem('apiKeys') || '{}');
-        
-        for (const [provider, apiKey] of Object.entries(keys)) {
-            if (this.providers[provider]) {
-                this.providers[provider].apiKey = apiKey;
-                this.providers[provider].available = true;
-            }
-        }
-    }
-
-    /**
-     * Save configuration
-     */
-    saveConfiguration() {
-        const config = {
-            activeProvider: this.activeProvider,
-            providers: {}
-        };
-        
-        // Save only necessary provider info
-        for (const [name, provider] of Object.entries(this.providers)) {
-            config.providers[name] = {
-                available: provider.available,
-                apiKey: this.isDevelopment ? provider.apiKey : null // Only save keys in development
-            };
-        }
-        
-        localStorage.setItem('apiConfig', JSON.stringify(config));
-    }
-
-    /**
-     * Load configuration
-     */
-    loadConfiguration() {
-        const saved = localStorage.getItem('apiConfig');
-        if (saved) {
-            try {
-                const config = JSON.parse(saved);
-                
-                if (config.activeProvider) {
-                    this.activeProvider = config.activeProvider;
-                }
-                
-                if (config.providers && this.isDevelopment) {
-                    for (const [name, settings] of Object.entries(config.providers)) {
-                        if (this.providers[name]) {
-                            if (settings.apiKey) {
-                                this.providers[name].apiKey = settings.apiKey;
-                            }
-                            if (settings.available !== undefined) {
-                                this.providers[name].available = settings.available;
-                            }
-                        }
-                    }
-                }
-            } catch (error) {
-                console.error('Error loading API configuration:', error);
-            }
-        }
-    }
-
-    /**
-     * Save usage data
-     */
-    saveUsage() {
-        localStorage.setItem('apiUsage', JSON.stringify(this.usage));
-    }
-
-    /**
-     * Load usage data
-     */
-    loadUsage() {
-        const saved = localStorage.getItem('apiUsage');
-        if (saved) {
-            try {
-                const usage = JSON.parse(saved);
-                this.usage = { ...this.usage, ...usage };
-            } catch (error) {
-                console.error('Error loading API usage:', error);
-            }
-        }
     }
 
     /**

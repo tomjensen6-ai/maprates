@@ -68,7 +68,7 @@
 // ============================================================================
 
         import { CURRENCY_SYMBOLS, overlayColors, FLAG_MAP, requestThrottle } from '../config/constants.js';
-        import { SmartCacheManager, refreshCacheStats, clearCache, preloadPopularPairs, getCacheStatsForStatus } from '../modules/core/cacheManager.js';
+        import { SmartCacheManager, refreshCacheStats, clearCache, getCacheStatsForStatus, removeOldSavedData } from '../modules/core/cacheManager.js';
         import { MapManager, initializeMap } from '../modules/visualization/mapManager.js';
         import { chartManager } from '../modules/visualization/chartManager.js';
         import { technicalIndicators } from '../modules/analysis/technicalIndicators.js';
@@ -729,6 +729,9 @@
                 // Initialize smart caching system
                 console.log('💾 Smart Cache System: Enabled');
                 
+                // Remove what earlier versions saved in the browser
+                removeOldSavedData();
+
                 // Initialize cache manager
                 const cacheManager = new SmartCacheManager();
                 // Make cache manager globally available
@@ -3690,7 +3693,6 @@ currentChart.update('none');
         window.toggleIndicator = toggleIndicator;
         window.refreshCacheStats = refreshCacheStats;
         window.clearCache = clearCache;
-        window.preloadPopularPairs = preloadPopularPairs;
 
         // ============= AI PREDICTION SYSTEM =============
 
