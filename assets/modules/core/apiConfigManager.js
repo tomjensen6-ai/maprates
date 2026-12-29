@@ -25,13 +25,6 @@ class APIConfigManager {
               corsEnabled: true,
               useProxy: !this.isDevelopment
             },
-            exchangerate: {
-                name: 'ExchangeRate-API',
-                baseUrl: 'https://api.exchangerate-api.com/v4',
-                rateLimit: 1500,
-                available: true,
-                corsEnabled: true
-            },
             fixer: {
                 name: 'Fixer.io',
                 baseUrl: 'https://api.fixer.io/v1',
@@ -71,7 +64,6 @@ class APIConfigManager {
         
         this.isInitialized = true;
         console.log(`✅ APIConfigManager initialized in ${this.isDevelopment ? 'DEVELOPMENT' : 'PRODUCTION'} mode`);
-        console.log(`🔐 Using ${this.providers.exchangeratehost.useProxy ? 'PROXY' : 'DIRECT API'} for ExchangeRate.host`);
     }
 
     /**

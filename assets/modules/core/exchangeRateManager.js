@@ -10,7 +10,6 @@ export class ExchangeRateManager {
         this.rateDate = null;
         this.latest = null; // code -> { rate, date, percent }, same source as the charts
         this.baseCode = null; // currency the current rates are measured from
-        this.apiEndpoint = 'https://api.exchangerate-api.com/v4/latest/';
     }
 
     async fetchExchangeRates(homeCurrency) {
@@ -53,29 +52,16 @@ export class ExchangeRateManager {
         }
     }
 
-    // Central bank rates first. ExchangeRate-API is the backup: it lacks some
-    // currencies and was far off for Zimbabwe and Sudan in December 2026.
+    // Current rates from the same source as the charts. Throws if it does not answer.
     async loadRates(base) {
-        try {
-            const latest = await historicalDataManager.getLatestRates(base);
-            const rates = { [base]: 1 };
-            let date = '';
-            for (const [code, entry] of latest) {
-                rates[code] = entry.rate;
-                if (entry.date > date) date = entry.date;
-            }
-            return { rates, date, latest };
-        } catch (error) {
-            console.warn('Main rate source failed, using the backup:', error.message);
+        const latest = await historicalDataManager.getLatestRates(base);
+        const rates = { [base]: 1 };
+        let date = '';
+        for (const [code, entry] of latest) {
+            rates[code] = entry.rate;
+            if (entry.date > date) date = entry.date;
         }
-
-        const response = await fetch(`${this.apiEndpoint}${base}`);
-        if (!response.ok) {
-            throw new Error('The rate services are not answering right now. Please try again later.');
-        }
-        const data = await response.json();
-        if (data.error || !data.rates) throw new Error('No rates available');
-        return { rates: data.rates, date: data.date ?? null, latest: null };
+        return { rates, date, latest };
     }
 
     // One-off lookup that leaves the app's current rates alone

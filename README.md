@@ -11,7 +11,7 @@ Daily exchange rates with interactive world map visualization.
 ## Technology
 - Pure JavaScript (no frameworks)
 - D3.js for map visualization
-- ExchangeRate-API for current rates, Frankfurter for rate history
+- Frankfurter for current rates and rate history
 
 ## Live Demo
 https://maprates.veylorcraft.com

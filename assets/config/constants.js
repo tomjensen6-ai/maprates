@@ -243,13 +243,6 @@ export const API_PROVIDERS = {
         rateLimit: 1000,
         available: true,
         corsEnabled: true
-    },
-    exchangerate: {
-        name: 'ExchangeRate-API',
-        baseUrl: 'https://api.exchangerate-api.com/v4',
-        rateLimit: 1500,
-        available: true,
-        corsEnabled: true
     }
 };
 export const OVERLAY_COLORS = ['#34a853', '#ea4335', '#fbbc04', '#9c27b0', '#ff6b35'];

@@ -15,13 +15,20 @@ function isoDaysAgo(days) {
     return new Date(Date.now() - days * DAY_MS).toISOString().slice(0, 10);
 }
 
+const NO_ANSWER = 'The rate service is not answering right now. Please try again later.';
+
 async function fetchRates(params) {
-    const response = await fetch(`${RATES_URL}?${new URLSearchParams(params)}`, {
-        signal: AbortSignal.timeout(TIMEOUT_MS)
-    });
+    let response;
+    try {
+        response = await fetch(`${RATES_URL}?${new URLSearchParams(params)}`, {
+            signal: AbortSignal.timeout(TIMEOUT_MS)
+        });
+    } catch (error) {
+        throw new Error(NO_ANSWER); // offline, blocked or too slow
+    }
     if (response.status === 404 || response.status === 422) return [];
     if (!response.ok) {
-        throw new Error('The rate service is not answering right now. Please try again later.');
+        throw new Error(NO_ANSWER);
     }
     const records = await response.json();
     return records

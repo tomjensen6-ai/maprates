@@ -8,61 +8,6 @@
  * interactive maps, charts, and data analysis.
  */
 
-/* 
- * PASSWORD PROTECTION - DISABLED FOR PUBLIC RELEASE
- * Uncomment this section for future beta testing
- * Last used: [Today's date]
- * 
-//Add security PASSWD for testing - until it go Live. 
-(function() {
-    // Simple password protection
-    const VALID_PASSWORDS = [
-        'maptest2025!.',     // Your password
-        'beta258!.',         // For tester 1
-        'preview476!.'       // For tester 2
-    ];
-    
-    // Check if user already authenticated
-    const isAuthenticated = sessionStorage.getItem('maprates_auth');
-    
-    if (!isAuthenticated) {
-        const password = prompt('Enter access code for MapRates Beta:');
-        
-        if (!password || !VALID_PASSWORDS.includes(password)) {
-            document.body.innerHTML = `
-                <div style="
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    height: 100vh;
-                    font-family: Arial, sans-serif;
-                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                    color: white;
-                ">
-                    <div style="text-align: center;">
-                        <h1>Access Denied</h1>
-                        <p>Invalid access code. Please contact the administrator.</p>
-                        <button onclick="location.reload()" style="
-                            margin-top: 20px;
-                            padding: 10px 20px;
-                            background: white;
-                            color: #667eea;
-                            border: none;
-                            border-radius: 5px;
-                            cursor: pointer;
-                        ">Try Again</button>
-                    </div>
-                </div>
-            `;
-            throw new Error('Unauthorized');
-        }
-        
-        // Store authentication for this session
-        sessionStorage.setItem('maprates_auth', 'true');
-    }
-})();
-*/
-
 // ============================================================================
 // MODULE IMPORTS
 // ============================================================================
@@ -600,9 +545,6 @@
 
         async function initApp() {
             try {
-                // Initialize API configuration first
-                initializeAPIKey();
-
                 // Initialize UI managers
                 window.progressManager = progressManager;
                 window.uiManager = uiManager;
@@ -1699,75 +1641,6 @@
                 }, 100);
             }
         };
-
-        /**
-        * API Configuration
-        * @private
-        */
-        let EXCHANGERATE_HOST_API_KEY = null;
-
-        /**
-         * Initialize API key from centralized config module
-         * No hardcoded keys - all keys stored in apiConfigManager
-         * @private
-         */
-        function initializeAPIKey() {
-            let source = 'not initialized';
-            
-            // Initialize apiConfigManager if needed
-            if (window.apiConfigManager && !window.apiConfigManager.isInitialized) {
-                window.apiConfigManager.init();
-            }
-            
-            // Check if we're in production mode (using proxy)
-            const isProduction = window.apiConfigManager && window.apiConfigManager.isProduction;
-            
-            if (isProduction) {
-                // Production mode - no API key needed, proxy handles authentication
-                console.info('✅ Running in PRODUCTION mode with secure proxy');
-                console.info('🔐 API authentication handled by Vercel proxy');
-                source = 'Proxy Authentication';
-                EXCHANGERATE_HOST_API_KEY = 'PROXY'; // Set a placeholder value
-                
-                // Optional: Show a success notification
-                if (window.notificationManager) {
-                    window.notificationManager.showSuccess('Connected to secure proxy server');
-                }
-            } else {
-                // Development mode - need API key for direct access
-                console.info('🔧 Running in DEVELOPMENT mode');
-                
-                // Get API key from the centralized module
-                if (window.apiConfigManager && typeof window.apiConfigManager.getAPIKey === 'function') {
-                    EXCHANGERATE_HOST_API_KEY = window.apiConfigManager.getAPIKey('exchangeratehost');
-                    source = 'apiConfigManager.getAPIKey()';
-                    
-                    if (!EXCHANGERATE_HOST_API_KEY) {
-                        console.warn('⚠️ No API key found for local development');
-                        console.info('💡 Add the key to apiConfigManager.providers.exchangeratehost.apiKey');
-                        console.info('💡 Or set it in localStorage: localStorage.setItem("exchangeRateApiKey", "your-key")');
-                        
-                        // Show user-friendly message for development
-                        if (window.notificationManager) {
-                            window.notificationManager.showWarning('API key needed for local development. Some features may be limited.');
-                        }
-                    }
-                } else {
-                    console.error('❌ apiConfigManager not available or getAPIKey method missing');
-                }
-            }
-            
-            // Log status (not the actual key!)
-            console.info(`✅ API Key initialization: ${source}`);
-            console.info(`📝 Status: ${EXCHANGERATE_HOST_API_KEY ? (isProduction ? 'Proxy Active' : 'Key Loaded') : '⚠️ Missing - API calls may fail'}`);
-            
-            if (DEBUG && DEBUG.enabled && !isProduction) {
-                // Only show key details in development mode
-                DEBUG.log(`API Key last 4 chars: ...${EXCHANGERATE_HOST_API_KEY?.slice(-4)}`);
-            }
-            
-            return EXCHANGERATE_HOST_API_KEY;
-        }
 
         async function fetchRealHistoricalData(homeCurrency, destCurrency, days) {
             return await historicalDataManager.fetchRealHistoricalData(homeCurrency, destCurrency, days);
@@ -3270,8 +3143,6 @@
         }
 
         function updateAPIUsageDisplays() {
-            document.getElementById('exchangerateUsage').textContent = 
-                `${apiConfigManager.usage.exchangerate.used}/${apiConfigManager.usage.exchangerate.limit}`;
             updateAPIStatusIndicator();
         }
 
